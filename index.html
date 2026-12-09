@@ -1,44 +1,32 @@
+
 <!doctype html>
 <html lang="it">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#183153">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Bacheca Auto">
+  <meta name="theme-color" content="#173b67">
+  <meta name="description" content="Bacheca Auto">
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" href="./icons/icon-192.png">
   <title>Bacheca Auto</title>
   <style>
-    :root { color-scheme: light; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-           background: #eef2f7; color: #172338; }
-    main { width: min(100%, 430px); background: white; border-radius: 22px; padding: 30px 24px;
-           box-shadow: 0 12px 36px rgba(20,40,70,.12); text-align: center; }
-    .logo { width: 92px; height: 92px; margin: 0 auto 18px; }
-    h1 { margin: 0 0 8px; font-size: 1.65rem; }
-    p { color: #536176; line-height: 1.5; margin: 0 0 24px; }
-    a.button { display: block; padding: 15px 18px; border-radius: 12px; background: #183153;
-               color: white; text-decoration: none; font-weight: 700; }
-    .note { margin-top: 18px; font-size: .85rem; color: #66758a; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
   </style>
 </head>
 <body>
-  <main>
-    <img class="logo" src="./icons/icon-192.png" alt="">
-    <h1>Bacheca Auto</h1>
-    <p>Apri la bacheca condivisa per consultare e registrare i movimenti dei veicoli.</p>
-    <a class="button" href="https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec" target="_blank" rel="noopener">Apri Bacheca Auto</a>
-    <div class="note">È necessaria una connessione Internet. L'accesso e le autorizzazioni restano gestiti da Google Apps Script.</div>
-  </main>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
-      });
-    }
-  </script>
+<script>
+  const APP_URL = "https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec";
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  }
+
+  window.location.replace(APP_URL);
+</script>
 </body>
 </html>
