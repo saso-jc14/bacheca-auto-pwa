@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="it">
 
@@ -31,6 +32,7 @@
       color: white;
       font-size: 16px;
       cursor: pointer;
+      margin-top: 10px;
     }
 
     button:disabled {
@@ -62,12 +64,8 @@
   <h2>Bacheca Auto – Test notifiche</h2>
 
   <p>
-    Verifica della registrazione del dispositivo Android a Firebase.
-  </p>
-
-  <p>
-    Le notifiche utilizzeranno il Service Worker principale
-    della PWA Bacheca Auto.
+    Registrazione del dispositivo Android
+    al servizio Firebase.
   </p>
 
   <button id="avvia">
@@ -108,238 +106,211 @@ const vapidKey =
 const URL_PWA =
   "https://saso-jc14.github.io/bacheca-auto-pwa/";
 
-const risultato = document.getElementById("risultato");
+const risultato =
+  document.getElementById("risultato");
 
-document.getElementById("avvia").addEventListener(
-  "click",
-  async () => {
+const pulsante =
+  document.getElementById("avvia");
 
-    const pulsante = document.getElementById("avvia");
+/* --------------------------------------------------
+   AVVIO REGISTRAZIONE
+-------------------------------------------------- */
 
-    pulsante.disabled = true;
+pulsante.addEventListener("click", async () => {
 
-    risultato.textContent = "Verifica in corso...";
+  pulsante.disabled = true;
 
-    try {
+  risultato.textContent =
+    "Registrazione in corso...";
 
-      /* ------------------------------------------
-         VERIFICA SUPPORTO
-      ------------------------------------------ */
+  try {
 
-      if (
-        !("serviceWorker" in navigator) ||
-        !("Notification" in window)
-      ) {
-        throw new Error(
-          "Questo browser non supporta le notifiche richieste."
-        );
-      }
+    /* SUPPORTO DEL BROWSER */
 
-      /* ------------------------------------------
-         AUTORIZZAZIONE NOTIFICHE
-      ------------------------------------------ */
-
-      const autorizzazione =
-        await Notification.requestPermission();
-
-      if (autorizzazione !== "granted") {
-
-        throw new Error(
-          "Permesso notifiche non concesso."
-        );
-
-      }
-
-      /* ------------------------------------------
-         REGISTRAZIONE SERVICE WORKER PRINCIPALE
-      ------------------------------------------ */
-
-      const registrazione =
-        await navigator.serviceWorker.register(
-          "./service-worker.js",
-          {
-            scope: "./",
-            updateViaCache: "none"
-          }
-        );
-
-      await registrazione.update();
-
-      await navigator.serviceWorker.ready;
-
-      /* ------------------------------------------
-         INIZIALIZZAZIONE FIREBASE
-      ------------------------------------------ */
-
-      if (!firebase.apps.length) {
-
-        firebase.initializeApp(firebaseConfig);
-
-      }
-
-      const messaging = firebase.messaging();
-
-      /* ------------------------------------------
-         GENERAZIONE TOKEN FCM
-      ------------------------------------------ */
-
-      const token = await messaging.getToken({
-
-        vapidKey: vapidKey,
-
-        serviceWorkerRegistration: registrazione
-
-      });
-
-      if (!token) {
-
-        throw new Error(
-          "Firebase non ha restituito un token."
-        );
-
-      }
-
-      window.__FCM_TEST_TOKEN = token;
-
-      /* ------------------------------------------
-         MESSAGGI RICEVUTI CON PAGINA APERTA
-      ------------------------------------------ */
-
-      messaging.onMessage(async payload => {
-
-        const data = payload.data || {};
-
-        const notification = payload.notification || {};
-
-        const titolo =
-          notification.title ||
-          data.title ||
-          "Bacheca Auto";
-
-        const testo =
-          notification.body ||
-          data.body ||
-          data.message ||
-          "Hai una nuova notifica.";
-
-        try {
-
-          await registrazione.showNotification(
-            titolo,
-            {
-
-              body: testo,
-
-              icon: "./icons/icon-192.png",
-
-              badge: "./icons/icon-192.png",
-
-              data: {
-
-                ...data,
-
-                url: URL_PWA
-
-              },
-
-              tag: data.tag || "bacheca-auto-notifica",
-
-              renotify: false
-
-            }
-          );
-
-          risultato.insertAdjacentHTML(
-            "afterbegin",
-            "<p><strong>Notifica ricevuta con pagina aperta.</strong></p>"
-          );
-
-        } catch (erroreNotifica) {
-
-          risultato.insertAdjacentHTML(
-            "afterbegin",
-            "<p>Messaggio ricevuto in primo piano, ma non è stato possibile visualizzare la notifica di sistema: " +
-            erroreNotifica.message +
-            "</p>"
-          );
-
-        }
-
-      });
-
-      /* ------------------------------------------
-         VISUALIZZAZIONE TOKEN
-      ------------------------------------------ */
-
-      risultato.innerHTML =
-        "<strong>REGISTRAZIONE RIUSCITA!</strong><br>" +
-        "Token Firebase del dispositivo Android:";
-
-      const areaToken = document.createElement("textarea");
-
-      areaToken.value = token;
-
-      areaToken.rows = 5;
-
-      areaToken.readOnly = true;
-
-      risultato.appendChild(areaToken);
-
-      /* ------------------------------------------
-         PULSANTE COPIA TOKEN
-      ------------------------------------------ */
-
-      const pulsanteCopia =
-        document.createElement("button");
-
-      pulsanteCopia.textContent = "Copia token";
-
-      pulsanteCopia.style.marginTop = "12px";
-
-      pulsanteCopia.onclick = async () => {
-
-        try {
-
-          await navigator.clipboard.writeText(token);
-
-          pulsanteCopia.textContent = "Token copiato!";
-
-        } catch (errore) {
-
-          areaToken.select();
-
-          pulsanteCopia.textContent =
-            "Seleziona e copia il token";
-
-        }
-
-      };
-
-      risultato.appendChild(pulsanteCopia);
-
-      /* ------------------------------------------
-         INDICAZIONE FINALE
-      ------------------------------------------ */
-
-      const avviso = document.createElement("p");
-
-      avviso.innerHTML =
-        "<strong>Attenzione:</strong> il token potrebbe essere diverso da quello precedente. " +
-        "Aggiorna la proprietà FCM_ANDROID_TOKEN in Apps Script prima di effettuare il nuovo test.";
-
-      risultato.appendChild(avviso);
-
-    } catch (errore) {
-
-      risultato.textContent =
-        "ERRORE: " + errore.message;
-
-      pulsante.disabled = false;
-
+    if (
+      !("serviceWorker" in navigator) ||
+      !("Notification" in window)
+    ) {
+      throw new Error(
+        "Il browser non supporta le notifiche."
+      );
     }
 
+    /* PERMESSO NOTIFICHE */
+
+    const autorizzazione =
+      await Notification.requestPermission();
+
+    if (autorizzazione !== "granted") {
+      throw new Error(
+        "Permesso notifiche non concesso."
+      );
+    }
+
+    /* INIZIALIZZAZIONE FIREBASE */
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const messaging = firebase.messaging();
+
+    /* REGISTRAZIONE DEL SERVICE WORKER PRINCIPALE */
+
+    const registrazione =
+      await navigator.serviceWorker.register(
+        "./service-worker.js",
+        {
+          scope: "./",
+          updateViaCache: "none"
+        }
+      );
+
+    await registrazione.update();
+
+    await navigator.serviceWorker.ready;
+
+    /* CONTROLLO DELLA REGISTRAZIONE */
+
+    if (
+      !registrazione.active &&
+      !registrazione.waiting &&
+      !registrazione.installing
+    ) {
+      throw new Error(
+        "Il Service Worker principale non risulta attivo."
+      );
+    }
+
+    /* GENERAZIONE TOKEN FIREBASE */
+
+    const token = await messaging.getToken({
+
+      vapidKey: vapidKey,
+
+      serviceWorkerRegistration: registrazione
+
+    });
+
+    if (!token) {
+      throw new Error(
+        "Firebase non ha restituito un token."
+      );
+    }
+
+    window.__FCM_TEST_TOKEN = token;
+
+    /* MESSAGGI IN PRIMO PIANO */
+
+    messaging.onMessage(async payload => {
+
+      const data = payload.data || {};
+
+      const notifica = payload.notification || {};
+
+      const titolo =
+        notifica.title ||
+        data.title ||
+        "Bacheca Auto";
+
+      const testo =
+        notifica.body ||
+        data.body ||
+        data.message ||
+        "Hai una nuova notifica.";
+
+      await registrazione.showNotification(
+        titolo,
+        {
+
+          body: testo,
+
+          icon: "./icons/icon-192.png",
+
+          badge: "./icons/icon-192.png",
+
+          tag: data.tag || "bacheca-auto-notifica",
+
+          renotify: false,
+
+          data: {
+            url: URL_PWA
+          }
+
+        }
+      );
+
+    });
+
+    /* VISUALIZZAZIONE RISULTATO */
+
+    risultato.innerHTML =
+      "<strong>REGISTRAZIONE RIUSCITA!</strong><br>" +
+      "Service Worker: " +
+      registrazione.scope +
+      "<br><br>" +
+      "Token Firebase del dispositivo:";
+
+    const areaToken =
+      document.createElement("textarea");
+
+    areaToken.value = token;
+
+    areaToken.rows = 5;
+
+    areaToken.readOnly = true;
+
+    risultato.appendChild(areaToken);
+
+    /* PULSANTE COPIA */
+
+    const copia =
+      document.createElement("button");
+
+    copia.textContent = "Copia token";
+
+    copia.onclick = async () => {
+
+      try {
+
+        await navigator.clipboard.writeText(token);
+
+        copia.textContent = "Token copiato!";
+
+      } catch (errore) {
+
+        areaToken.select();
+
+        copia.textContent =
+          "Seleziona e copia il token";
+
+      }
+
+    };
+
+    risultato.appendChild(copia);
+
+    /* AVVISO */
+
+    const avviso =
+      document.createElement("p");
+
+    avviso.innerHTML =
+      "<strong>Attenzione:</strong> il token potrebbe essere diverso dal precedente. " +
+      "Dovrai aggiornare FCM_ANDROID_TOKEN nelle proprietà dello Script prima del test.";
+
+    risultato.appendChild(avviso);
+
+  } catch (errore) {
+
+    risultato.textContent =
+      "ERRORE: " + errore.message;
+
+    pulsante.disabled = false;
+
   }
-);
+
+});
 
 </script>
 
