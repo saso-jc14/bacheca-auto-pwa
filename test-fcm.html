@@ -3,51 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1769aa">
   <title>Test Firebase - Bacheca Auto</title>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 650px;
-      margin: 35px auto;
-      padding: 20px;
-      background: #f4f6f8;
-      color: #222;
-    }
-    main {
-      background: white;
-      padding: 25px;
-      border-radius: 12px;
-    }
-    button {
-      padding: 13px 20px;
-      border: 0;
-      border-radius: 7px;
-      background: #1769aa;
-      color: white;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    #risultato {
-      margin-top: 20px;
-      padding: 12px;
-      background: #eef2f5;
-      border-radius: 7px;
-      overflow-wrap: anywhere;
-    }
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 35px auto; padding: 20px; background: #f4f6f8; color: #222; }
+    main { background: white; padding: 25px; border-radius: 12px; }
+    button { padding: 13px 20px; border: 0; border-radius: 7px; background: #1769aa; color: white; font-size: 16px; cursor: pointer; margin: 5px 5px 5px 0; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #risultato { margin-top: 20px; padding: 12px; background: #eef2f5; border-radius: 7px; overflow-wrap: anywhere; white-space: pre-wrap; }
+    #token { width: 100%; min-height: 100px; box-sizing: border-box; margin-top: 12px; }
+    .nota { color: #555; font-size: 14px; line-height: 1.45; }
   </style>
 </head>
 <body>
 <main>
   <h2>Bacheca Auto – Test notifiche</h2>
-  <p>Verifica della registrazione del dispositivo Android a Firebase.</p>
+  <p>Questa pagina verifica la registrazione del dispositivo e la ricezione delle notifiche Firebase.</p>
   <button id="avvia">Attiva e verifica notifiche</button>
-  <div id="risultato">In attesa di avvio.</div>
+  <button id="copia" hidden>Copia token</button>
+  <div id="risultato" role="status" aria-live="polite">In attesa di avvio.</div>
+  <textarea id="token" aria-label="Token Firebase del dispositivo" readonly hidden></textarea>
+  <p class="nota">Per ricevere notifiche di prova, lasciare questa pagina aperta. Per la prova in background, passare a un'altra applicazione o bloccare il dispositivo. Il browser e il sistema operativo devono consentire le notifiche.</p>
 </main>
-
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
-
 <script>
+"use strict";
+
 const firebaseConfig = {
   apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI",
   authDomain: "bacheca-auto.firebaseapp.com",
@@ -56,84 +38,90 @@ const firebaseConfig = {
   messagingSenderId: "633473501201",
   appId: "1:633473501201:web:e2a33737f021f05d02c9b0"
 };
-
-const vapidKey =
-  "BPjNuheWynN0nt_R_eagdD9K1azmMLs3MSoRY04_0JOzWLLUDNDFmI8U2IDPE_hcOJWI_ZTChjDORbtx1rMw1zw";
-
+const vapidKey = "BPjNuheWynN0nt_R_eagdD9K1azmMLs3MSoRY04_0JOzWLLUDNDFmI8U2IDPE_hcOJWI_ZTChjDORbtx1rMw1zw";
 const risultato = document.getElementById("risultato");
+const pulsanteAvvia = document.getElementById("avvia");
+const pulsanteCopia = document.getElementById("copia");
+const areaToken = document.getElementById("token");
+let registrazioneSW = null;
+let tokenDispositivo = "";
+let messaggioInPrimoPianoAttivo = false;
 
-document.getElementById("avvia").addEventListener("click", async () => {
-  const pulsante = document.getElementById("avvia");
-  pulsante.disabled = true;
-  risultato.textContent = "Verifica in corso...";
+function mostraTesto(testo) {
+  risultato.textContent = testo;
+}
 
+pulsanteAvvia.addEventListener("click", async () => {
+  pulsanteAvvia.disabled = true;
+  mostraTesto("Verifica del browser e richiesta autorizzazione...");
   try {
-    if (!("serviceWorker" in navigator) ||
-        !("Notification" in window)) {
-      throw new Error("Questo browser non supporta le notifiche richieste.");
+    if (!("serviceWorker" in navigator) || !("Notification" in window)) {
+      throw new Error("Questo browser non supporta i Service Worker o le notifiche.");
+    }
+    if (!window.isSecureContext) {
+      throw new Error("Le notifiche richiedono una connessione HTTPS.");
     }
 
     const autorizzazione = await Notification.requestPermission();
-
     if (autorizzazione !== "granted") {
-      throw new Error("Permesso notifiche non concesso.");
+      throw new Error("Permesso notifiche non concesso. Controllare le autorizzazioni del browser.");
     }
 
-    const registrazione = await navigator.serviceWorker.register(
-      "./fcm/firebase-messaging-sw.js"
-    );
-
+    // Il worker di test resta nel percorso /fcm/, separato dal worker principale PWA.
+    registrazioneSW = await navigator.serviceWorker.register("./fcm/firebase-messaging-sw.js", { scope: "./fcm/" });
     await navigator.serviceWorker.ready;
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const messaging = firebase.messaging();
 
-    const token = await messaging.getToken({
-      vapidKey: vapidKey,
-      serviceWorkerRegistration: registrazione
-    });
-
-    if (!token) {
-      throw new Error("Firebase non ha restituito un token.");
+    if (!messaggioInPrimoPianoAttivo) {
+      messaging.onMessage(async payload => {
+        const dati = payload && payload.data ? payload.data : {};
+        const notifica = payload && payload.notification ? payload.notification : {};
+        const titolo = notifica.title || dati.title || "Bacheca Auto";
+        const testo = notifica.body || dati.body || dati.message || "Hai ricevuto una notifica di prova.";
+        mostraTesto("NOTIFICA RICEVUTA CON LA PAGINA APERTA\n" + titolo + "\n" + testo);
+        // In primo piano mostriamo una notifica di sistema tramite il service worker.
+        try {
+          await registrazioneSW.showNotification(titolo, {
+            body: testo,
+            icon: new URL("./icons/icon-192.png", document.baseURI).href,
+            badge: new URL("./icons/icon-192.png", document.baseURI).href,
+            data: { ...dati, url: new URL("./", document.baseURI).href },
+            tag: dati.tag || "bacheca-auto-notifica-primo-piano",
+            renotify: false
+          });
+        } catch (erroreNotifica) {
+          mostraTesto("Messaggio ricevuto in primo piano, ma il browser non ha mostrato la notifica di sistema: " + erroreNotifica.message);
+        }
+      });
+      messaggioInPrimoPianoAttivo = true;
     }
 
-window.__FCM_TEST_TOKEN = token;
+    tokenDispositivo = await messaging.getToken({ vapidKey, serviceWorkerRegistration: registrazioneSW });
+    if (!tokenDispositivo) throw new Error("Firebase non ha restituito un token.");
 
-risultato.innerHTML =
-  "<strong>REGISTRAZIONE RIUSCITA!</strong><br>" +
-  "Token Firebase del dispositivo Android:";
+    areaToken.value = tokenDispositivo;
+    areaToken.hidden = false;
+    pulsanteCopia.hidden = false;
+    window.__FCM_TEST_TOKEN = tokenDispositivo;
+    mostraTesto("REGISTRAZIONE RIUSCITA!\nDispositivo registrato a Firebase. Token ottenuto correttamente.\n\nLa pagina è pronta a ricevere messaggi anche mentre rimane aperta.");
+  } catch (errore) {
+    mostraTesto("ERRORE: " + (errore && errore.message ? errore.message : String(errore)));
+  } finally {
+    pulsanteAvvia.disabled = false;
+  }
+});
 
-const areaToken = document.createElement("textarea");
-areaToken.value = token;
-areaToken.rows = 5;
-areaToken.style.width = "100%";
-areaToken.style.marginTop = "12px";
-areaToken.style.boxSizing = "border-box";
-areaToken.readOnly = true;
-
-risultato.appendChild(areaToken);
-
-const pulsanteCopia = document.createElement("button");
-pulsanteCopia.textContent = "Copia token";
-pulsanteCopia.style.marginTop = "12px";
-
-pulsanteCopia.onclick = async () => {
+pulsanteCopia.addEventListener("click", async () => {
+  if (!tokenDispositivo) return;
   try {
-    await navigator.clipboard.writeText(token);
+    await navigator.clipboard.writeText(tokenDispositivo);
     pulsanteCopia.textContent = "Token copiato!";
   } catch (e) {
+    areaToken.focus();
     areaToken.select();
-    pulsanteCopia.textContent = "Seleziona e copia il token";
-  }
-};
-
-risultato.appendChild(pulsanteCopia);
-  } catch (errore) {
-    risultato.textContent = "ERRORE: " + errore.message;
-    pulsante.disabled = false;
+    pulsanteCopia.textContent = "Token selezionato: copia";
   }
 });
 </script>
