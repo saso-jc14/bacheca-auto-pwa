@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test Firebase - Bacheca Auto</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 650px;
+      margin: 35px auto;
+      padding: 20px;
+      background: #f4f6f8;
+      color: #222;
+    }
+    main {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+    }
+    button {
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 7px;
+      background: #1769aa;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #risultato {
+      margin-top: 20px;
+      padding: 12px;
+      background: #eef2f5;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h2>Bacheca Auto – Test notifiche</h2>
+  <p>Verifica della registrazione del dispositivo Android a Firebase.</p>
+  <button id="avvia">Attiva e verifica notifiche</button>
+  <div id="risultato">In attesa di avvio.</div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI",
+  authDomain: "bacheca-auto.firebaseapp.com",
+  projectId: "bacheca-auto",
+  storageBucket: "bacheca-auto.firebasestorage.app",
+  messagingSenderId: "633473501201",
+  appId: "1:633473501201:web:e2a33737f021f05d02c9b0"
+};
+
+const vapidKey =
+  "BPjNuheWynN0nt_R_eagdD9K1azmMLs3MSoRY04_0JOzWLLUDNDFmI8U2IDPE_hcOJWI_ZTChjDORbtx1rMw1zw";
+
+const risultato = document.getElementById("risultato");
+
+document.getElementById("avvia").addEventListener("click", async () => {
+  const pulsante = document.getElementById("avvia");
+  pulsante.disabled = true;
+  risultato.textContent = "Verifica in corso...";
+
+  try {
+    if (!("serviceWorker" in navigator) ||
+        !("Notification" in window)) {
+      throw new Error("Questo browser non supporta le notifiche richieste.");
+    }
+
+    const autorizzazione = await Notification.requestPermission();
+
+    if (autorizzazione !== "granted") {
+      throw new Error("Permesso notifiche non concesso.");
+    }
+
+    const registrazione = await navigator.serviceWorker.register(
+      "./firebase-messaging-sw.js"
+    );
+
+    await navigator.serviceWorker.ready;
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const messaging = firebase.messaging();
+
+    const token = await messaging.getToken({
+      vapidKey: vapidKey,
+      serviceWorkerRegistration: registrazione
+    });
+
+    if (!token) {
+      throw new Error("Firebase non ha restituito un token.");
+    }
+
+    window.__FCM_TEST_TOKEN = token;
+
+    risultato.textContent =
+      "REGISTRAZIONE RIUSCITA! Dispositivo Android registrato a Firebase. Token ottenuto correttamente.";
+
+  } catch (errore) {
+    risultato.textContent = "ERRORE: " + errore.message;
+    pulsante.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
