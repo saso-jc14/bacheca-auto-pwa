@@ -100,11 +100,37 @@ document.getElementById("avvia").addEventListener("click", async () => {
       throw new Error("Firebase non ha restituito un token.");
     }
 
-    window.__FCM_TEST_TOKEN = token;
+window.__FCM_TEST_TOKEN = token;
 
-    risultato.textContent =
-      "REGISTRAZIONE RIUSCITA! Dispositivo Android registrato a Firebase. Token ottenuto correttamente.";
+risultato.innerHTML =
+  "<strong>REGISTRAZIONE RIUSCITA!</strong><br>" +
+  "Token Firebase del dispositivo Android:";
 
+const areaToken = document.createElement("textarea");
+areaToken.value = token;
+areaToken.rows = 5;
+areaToken.style.width = "100%";
+areaToken.style.marginTop = "12px";
+areaToken.style.boxSizing = "border-box";
+areaToken.readOnly = true;
+
+risultato.appendChild(areaToken);
+
+const pulsanteCopia = document.createElement("button");
+pulsanteCopia.textContent = "Copia token";
+pulsanteCopia.style.marginTop = "12px";
+
+pulsanteCopia.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(token);
+    pulsanteCopia.textContent = "Token copiato!";
+  } catch (e) {
+    areaToken.select();
+    pulsanteCopia.textContent = "Seleziona e copia il token";
+  }
+};
+
+risultato.appendChild(pulsanteCopia);
   } catch (errore) {
     risultato.textContent = "ERRORE: " + errore.message;
     pulsante.disabled = false;
