@@ -11,9 +11,7 @@
   <title>Bacheca Auto</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -32,18 +30,14 @@
       max-width: 420px;
       padding: 35px 24px;
       text-align: center;
-      background: #ffffff;
+      background: white;
       border-radius: 18px;
-      box-shadow: 0 5px 25px rgba(0,0,0,0.10);
+      box-shadow: 0 5px 25px rgba(0,0,0,.10);
     }
 
-    h1 {
-      margin: 0 0 12px;
-      font-size: 28px;
-    }
+    h1 { font-size: 28px; }
 
     p {
-      margin: 0 0 28px;
       color: #53657b;
       line-height: 1.5;
     }
@@ -59,35 +53,35 @@
       font-weight: bold;
       cursor: pointer;
     }
-
-    button:active {
-      opacity: 0.85;
-    }
   </style>
 </head>
 
 <body>
-  <main class="contenitore">
+  <main class="contenitore" id="schermata">
     <h1>Bacheca Auto</h1>
     <p>Gestione dei movimenti e delle uscite dei veicoli.</p>
-
-    <button onclick="apriBacheca()">
-      Apri Bacheca Auto
-    </button>
+    <button onclick="apriBacheca()">Apri Bacheca Auto</button>
   </main>
 
   <script>
-    const APP_URL = "https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec";
+    const APP_URL =
+      "https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec";
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./service-worker.js")
+        .catch(error => console.error(error));
+    }
 
     function apriBacheca() {
       window.location.href = APP_URL;
     }
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js")
-          .catch(error => console.error(error));
-      });
+    const installata =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+
+    if (installata) {
+      window.location.replace(APP_URL);
     }
   </script>
 </body>
