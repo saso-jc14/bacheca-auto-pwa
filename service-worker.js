@@ -1,21 +1,22 @@
+
 /*
  * BACHECA AUTO
- * SERVICE WORKER PRINCIPALE PWA + FIREBASE CLOUD MESSAGING
+ * SERVICE WORKER PRINCIPALE
+ * PWA + FIREBASE CLOUD MESSAGING
  *
- * Gestisce:
- * - Cache della PWA
- * - Ricezione notifiche Firebase in background
- * - Apertura della PWA principale quando si tocca una notifica
+ * Questo è l'unico Service Worker da utilizzare
+ * per la PWA e per le notifiche.
  */
 
 importScripts(
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"
 );
+
 importScripts(
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"
 );
 
-const CACHE_NAME = "bacheca-auto-launcher-v5";
+const CACHE_NAME = "bacheca-auto-launcher-v6";
 
 const FILES = [
   "./",
@@ -41,35 +42,23 @@ if (!firebase.apps.length) {
 const messaging = firebase.messaging();
 
 /* --------------------------------------------------
-   FUNZIONI DI SUPPORTO
+   DESTINAZIONE PRINCIPALE DELLA PWA
 -------------------------------------------------- */
 
-function testoValido(valore, predefinito) {
-  return typeof valore === "string" && valore.trim()
-    ? valore.trim()
-    : predefinito;
-}
+function destinazionePWA(data) {
+  const base = self.registration.scope;
 
-function urlPrincipalePWA() {
-  return self.registration.scope;
-}
-
-function urlDestinazione(data) {
-  const base = urlPrincipalePWA();
-  const richiesta = data && (data.url || data.link);
-
-  if (!richiesta) {
-    return base;
-  }
+  const richiesta =
+    data && (data.url || data.link)
+      ? data.url || data.link
+      : base;
 
   try {
     const url = new URL(richiesta, base);
 
-    // Non consentiamo destinazioni esterne alla PWA.
-    if (
-      url.origin !== self.location.origin ||
-      !url.href.startsWith(base)
-    ) {
+    // La notifica può aprire soltanto pagine
+    // appartenenti al dominio della PWA.
+    if (url.origin !== self.location.origin) {
       return base;
     }
 
@@ -85,6 +74,7 @@ function urlDestinazione(data) {
 -------------------------------------------------- */
 
 self.addEventListener("install", event => {
+
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
       return cache.addAll(FILES);
@@ -92,6 +82,7 @@ self.addEventListener("install", event => {
   );
 
   self.skipWaiting();
+
 });
 
 /* --------------------------------------------------
@@ -99,8 +90,10 @@ self.addEventListener("install", event => {
 -------------------------------------------------- */
 
 self.addEventListener("activate", event => {
+
   event.waitUntil(
     caches.keys().then(keys => {
+
       return Promise.all(
         keys
           .filter(key =>
@@ -109,29 +102,36 @@ self.addEventListener("activate", event => {
           )
           .map(key => caches.delete(key))
       );
+
     })
   );
 
   self.clients.claim();
+
 });
 
 /* --------------------------------------------------
-   CACHE PWA
+   CACHE
 -------------------------------------------------- */
 
 self.addEventListener("fetch", event => {
-  const url = new URL(event.request.url);
+
+  const richiesta = event.request;
+  const url = new URL(richiesta.url);
 
   if (
-    url.origin === self.location.origin &&
-    event.request.method === "GET"
+    url.origin !== self.location.origin ||
+    richiesta.method !== "GET"
   ) {
-    event.respondWith(
-      caches.match(event.request).then(cached => {
-        return cached || fetch(event.request);
-      })
-    );
+    return;
   }
+
+  event.respondWith(
+    caches.match(richiesta).then(risposta => {
+      return risposta || fetch(richiesta);
+    })
+  );
+
 });
 
 /* --------------------------------------------------
@@ -148,15 +148,16 @@ messaging.onBackgroundMessage(payload => {
     ? payload.notification
     : {};
 
-  const titolo = testoValido(
-    notifica.title || data.title,
-    "Bacheca Auto"
-  );
+  const titolo =
+    notifica.title ||
+    data.title ||
+    "Bacheca Auto";
 
-  const testo = testoValido(
-    notifica.body || data.body || data.message,
-    "Hai una nuova notifica."
-  );
+  const testo =
+    notifica.body ||
+    data.body ||
+    data.message ||
+    "Hai una nuova notifica.";
 
   return self.registration.showNotification(titolo, {
 
@@ -166,46 +167,49 @@ messaging.onBackgroundMessage(payload => {
 
     badge: "./icons/icon-192.png",
 
+    tag: data.tag || "bacheca-auto-notifica",
+
+    renotify: false,
+
     data: {
-      ...data,
-      url: urlDestinazione(data)
-    },
+      url: destinazionePWA(data)
+    }
 
-    tag: testoValido(
-      data.tag,
-      "bacheca-auto-notifica"
-    ),
-
-    renotify: false
   });
 
 });
 
 /* --------------------------------------------------
    TOCCO SULLA NOTIFICA
-   APERTURA DELLA PWA PRINCIPALE
 -------------------------------------------------- */
 
 self.addEventListener("notificationclick", event => {
 
   event.notification.close();
 
-  const destinazione = urlDestinazione(
+  const destinazione = destinazionePWA(
     event.notification.data || {}
   );
 
   event.waitUntil((async () => {
+
+    /*
+     * Cerchiamo prima eventuali finestre della PWA.
+     * Escludiamo esplicitamente la pagina di test.
+     */
 
     const finestre = await self.clients.matchAll({
       type: "window",
       includeUncontrolled: true
     });
 
-    // Se la PWA è già aperta, la riportiamo in primo piano.
     for (const finestra of finestre) {
 
+      const urlFinestra = new URL(finestra.url);
+
       if (
-        finestra.url.startsWith(self.registration.scope) &&
+        urlFinestra.origin === self.location.origin &&
+        !urlFinestra.pathname.endsWith("/test-fcm.html") &&
         "focus" in finestra
       ) {
 
@@ -217,10 +221,17 @@ self.addEventListener("notificationclick", event => {
         }
 
         return finestra.focus();
+
       }
+
     }
 
-    // Se la PWA non è aperta, chiediamo al sistema di aprirla.
+    /*
+     * Se non esiste una finestra utilizzabile,
+     * chiediamo al browser di aprire la PWA
+     * dalla sua pagina iniziale.
+     */
+
     return self.clients.openWindow(destinazione);
 
   })());
