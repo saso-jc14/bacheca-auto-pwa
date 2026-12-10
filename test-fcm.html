@@ -80,7 +80,7 @@ document.getElementById("avvia").addEventListener("click", async () => {
     }
 
     const registrazione = await navigator.serviceWorker.register(
-      "./firebase-messaging-sw.js"
+      "./fcm/firebase-messaging-sw.js"
     );
 
     await navigator.serviceWorker.ready;
