@@ -13,15 +13,19 @@
   <style>
     * { box-sizing: border-box; }
 
-    body {
+    html, body {
       margin: 0;
+      min-height: 100%;
+      background: #eef2f7;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background: #eef2f7;
-      font-family: Arial, sans-serif;
       color: #183153;
     }
 
@@ -54,10 +58,20 @@
       cursor: pointer;
     }
   </style>
+
+  <script>
+    const installata =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+
+    if (installata) {
+      document.documentElement.style.visibility = "hidden";
+    }
+  </script>
 </head>
 
 <body>
-  <main class="contenitore" id="schermata">
+  <main class="contenitore">
     <h1>Bacheca Auto</h1>
     <p>Gestione dei movimenti e delle uscite dei veicoli.</p>
     <button onclick="apriBacheca()">Apri Bacheca Auto</button>
@@ -67,18 +81,14 @@
     const APP_URL =
       "https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec";
 
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./service-worker.js")
-        .catch(error => console.error(error));
-    }
-
     function apriBacheca() {
       window.location.href = APP_URL;
     }
 
-    const installata =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      window.navigator.standalone === true;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./service-worker.js")
+        .catch(error => console.error(error));
+    }
 
     if (installata) {
       window.location.replace(APP_URL);
