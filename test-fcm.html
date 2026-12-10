@@ -1,9 +1,12 @@
 <!DOCTYPE html>
 <html lang="it">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <title>Test Firebase - Bacheca Auto</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,11 +16,13 @@
       background: #f4f6f8;
       color: #222;
     }
+
     main {
       background: white;
       padding: 25px;
       border-radius: 12px;
     }
+
     button {
       padding: 13px 20px;
       border: 0;
@@ -27,10 +32,12 @@
       font-size: 16px;
       cursor: pointer;
     }
+
     button:disabled {
       opacity: 0.6;
       cursor: default;
     }
+
     #risultato {
       margin-top: 20px;
       padding: 12px;
@@ -38,133 +45,303 @@
       border-radius: 7px;
       overflow-wrap: anywhere;
     }
+
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 12px;
+    }
   </style>
+
 </head>
+
 <body>
+
 <main>
+
   <h2>Bacheca Auto – Test notifiche</h2>
-  <p>Verifica della registrazione del dispositivo Android a Firebase.</p>
-  <button id="avvia">Attiva e verifica notifiche</button>
-  <div id="risultato">In attesa di avvio.</div>
+
+  <p>
+    Verifica della registrazione del dispositivo Android a Firebase.
+  </p>
+
+  <p>
+    Le notifiche utilizzeranno il Service Worker principale
+    della PWA Bacheca Auto.
+  </p>
+
+  <button id="avvia">
+    Attiva e verifica notifiche
+  </button>
+
+  <div id="risultato">
+    In attesa di avvio.
+  </div>
+
 </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 
 <script>
+
 const firebaseConfig = {
-  apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI",
+
+  apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLk",
+
   authDomain: "bacheca-auto.firebaseapp.com",
+
   projectId: "bacheca-auto",
+
   storageBucket: "bacheca-auto.firebasestorage.app",
+
   messagingSenderId: "633473501201",
+
   appId: "1:633473501201:web:e2a33737f021f05d02c9b0"
+
 };
 
 const vapidKey =
   "BPjNuheWynN0nt_R_eagdD9K1azmMLs3MSoRY04_0JOzWLLUDNDFmI8U2IDPE_hcOJWI_ZTChjDORbtx1rMw1zw";
 
+const URL_PWA =
+  "https://saso-jc14.github.io/bacheca-auto-pwa/";
+
 const risultato = document.getElementById("risultato");
 
-document.getElementById("avvia").addEventListener("click", async () => {
-  const pulsante = document.getElementById("avvia");
-  pulsante.disabled = true;
-  risultato.textContent = "Verifica in corso...";
+document.getElementById("avvia").addEventListener(
+  "click",
+  async () => {
 
-  try {
-    if (!("serviceWorker" in navigator) || !("Notification" in window)) {
-      throw new Error("Questo browser non supporta le notifiche richieste.");
-    }
+    const pulsante = document.getElementById("avvia");
 
-    const autorizzazione = await Notification.requestPermission();
-    if (autorizzazione !== "granted") {
-      throw new Error("Permesso notifiche non concesso.");
-    }
+    pulsante.disabled = true;
 
-    const registrazione = await navigator.serviceWorker.register(
-      "./fcm/firebase-messaging-sw.js",
-      { updateViaCache: "none" }
-    );
+    risultato.textContent = "Verifica in corso...";
 
-    await registrazione.update();
+    try {
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
+      /* ------------------------------------------
+         VERIFICA SUPPORTO
+      ------------------------------------------ */
 
-    const messaging = firebase.messaging();
+      if (
+        !("serviceWorker" in navigator) ||
+        !("Notification" in window)
+      ) {
+        throw new Error(
+          "Questo browser non supporta le notifiche richieste."
+        );
+      }
 
-    const token = await messaging.getToken({
-      vapidKey: vapidKey,
-      serviceWorkerRegistration: registrazione
-    });
+      /* ------------------------------------------
+         AUTORIZZAZIONE NOTIFICHE
+      ------------------------------------------ */
 
-    if (!token) {
-      throw new Error("Firebase non ha restituito un token.");
-    }
+      const autorizzazione =
+        await Notification.requestPermission();
 
-    window.__FCM_TEST_TOKEN = token;
+      if (autorizzazione !== "granted") {
 
-    messaging.onMessage(async function(payload) {
-      const data = payload.data || {};
-      const notification = payload.notification || {};
-      const titolo = notification.title || data.title || "Bacheca Auto";
-      const testo = notification.body || data.body || "Hai una nuova notifica.";
+        throw new Error(
+          "Permesso notifiche non concesso."
+        );
 
-      try {
-        await registrazione.showNotification(titolo, {
-          body: testo,
-          icon: "../icons/icon-192.png",
-          data: {
-            url: data.url ||
-              "https://saso-jc14.github.io/bacheca-auto-pwa/test-fcm.html"
+      }
+
+      /* ------------------------------------------
+         REGISTRAZIONE SERVICE WORKER PRINCIPALE
+      ------------------------------------------ */
+
+      const registrazione =
+        await navigator.serviceWorker.register(
+          "./service-worker.js",
+          {
+            scope: "./",
+            updateViaCache: "none"
           }
-        });
-        risultato.insertAdjacentHTML(
-          "afterbegin",
-          "<p><strong>Notifica ricevuta con pagina aperta.</strong></p>"
         );
-      } catch (erroreNotifica) {
-        risultato.insertAdjacentHTML(
-          "afterbegin",
-          "<p>Messaggio ricevuto in primo piano, ma non è stato possibile visualizzare la notifica di sistema: " +
-          erroreNotifica.message + "</p>"
+
+      await registrazione.update();
+
+      await navigator.serviceWorker.ready;
+
+      /* ------------------------------------------
+         INIZIALIZZAZIONE FIREBASE
+      ------------------------------------------ */
+
+      if (!firebase.apps.length) {
+
+        firebase.initializeApp(firebaseConfig);
+
+      }
+
+      const messaging = firebase.messaging();
+
+      /* ------------------------------------------
+         GENERAZIONE TOKEN FCM
+      ------------------------------------------ */
+
+      const token = await messaging.getToken({
+
+        vapidKey: vapidKey,
+
+        serviceWorkerRegistration: registrazione
+
+      });
+
+      if (!token) {
+
+        throw new Error(
+          "Firebase non ha restituito un token."
         );
+
       }
-    });
 
-    risultato.innerHTML =
-      "<strong>REGISTRAZIONE RIUSCITA!</strong><br>" +
-      "Token Firebase del dispositivo Android:";
+      window.__FCM_TEST_TOKEN = token;
 
-    const areaToken = document.createElement("textarea");
-    areaToken.value = token;
-    areaToken.rows = 5;
-    areaToken.style.width = "100%";
-    areaToken.style.marginTop = "12px";
-    areaToken.style.boxSizing = "border-box";
-    areaToken.readOnly = true;
-    risultato.appendChild(areaToken);
+      /* ------------------------------------------
+         MESSAGGI RICEVUTI CON PAGINA APERTA
+      ------------------------------------------ */
 
-    const pulsanteCopia = document.createElement("button");
-    pulsanteCopia.textContent = "Copia token";
-    pulsanteCopia.style.marginTop = "12px";
-    pulsanteCopia.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(token);
-        pulsanteCopia.textContent = "Token copiato!";
-      } catch (e) {
-        areaToken.select();
-        pulsanteCopia.textContent = "Seleziona e copia il token";
-      }
-    };
-    risultato.appendChild(pulsanteCopia);
+      messaging.onMessage(async payload => {
 
-  } catch (errore) {
-    risultato.textContent = "ERRORE: " + errore.message;
-    pulsante.disabled = false;
+        const data = payload.data || {};
+
+        const notification = payload.notification || {};
+
+        const titolo =
+          notification.title ||
+          data.title ||
+          "Bacheca Auto";
+
+        const testo =
+          notification.body ||
+          data.body ||
+          data.message ||
+          "Hai una nuova notifica.";
+
+        try {
+
+          await registrazione.showNotification(
+            titolo,
+            {
+
+              body: testo,
+
+              icon: "./icons/icon-192.png",
+
+              badge: "./icons/icon-192.png",
+
+              data: {
+
+                ...data,
+
+                url: URL_PWA
+
+              },
+
+              tag: data.tag || "bacheca-auto-notifica",
+
+              renotify: false
+
+            }
+          );
+
+          risultato.insertAdjacentHTML(
+            "afterbegin",
+            "<p><strong>Notifica ricevuta con pagina aperta.</strong></p>"
+          );
+
+        } catch (erroreNotifica) {
+
+          risultato.insertAdjacentHTML(
+            "afterbegin",
+            "<p>Messaggio ricevuto in primo piano, ma non è stato possibile visualizzare la notifica di sistema: " +
+            erroreNotifica.message +
+            "</p>"
+          );
+
+        }
+
+      });
+
+      /* ------------------------------------------
+         VISUALIZZAZIONE TOKEN
+      ------------------------------------------ */
+
+      risultato.innerHTML =
+        "<strong>REGISTRAZIONE RIUSCITA!</strong><br>" +
+        "Token Firebase del dispositivo Android:";
+
+      const areaToken = document.createElement("textarea");
+
+      areaToken.value = token;
+
+      areaToken.rows = 5;
+
+      areaToken.readOnly = true;
+
+      risultato.appendChild(areaToken);
+
+      /* ------------------------------------------
+         PULSANTE COPIA TOKEN
+      ------------------------------------------ */
+
+      const pulsanteCopia =
+        document.createElement("button");
+
+      pulsanteCopia.textContent = "Copia token";
+
+      pulsanteCopia.style.marginTop = "12px";
+
+      pulsanteCopia.onclick = async () => {
+
+        try {
+
+          await navigator.clipboard.writeText(token);
+
+          pulsanteCopia.textContent = "Token copiato!";
+
+        } catch (errore) {
+
+          areaToken.select();
+
+          pulsanteCopia.textContent =
+            "Seleziona e copia il token";
+
+        }
+
+      };
+
+      risultato.appendChild(pulsanteCopia);
+
+      /* ------------------------------------------
+         INDICAZIONE FINALE
+      ------------------------------------------ */
+
+      const avviso = document.createElement("p");
+
+      avviso.innerHTML =
+        "<strong>Attenzione:</strong> il token potrebbe essere diverso da quello precedente. " +
+        "Aggiorna la proprietà FCM_ANDROID_TOKEN in Apps Script prima di effettuare il nuovo test.";
+
+      risultato.appendChild(avviso);
+
+    } catch (errore) {
+
+      risultato.textContent =
+        "ERRORE: " + errore.message;
+
+      pulsante.disabled = false;
+
+    }
+
   }
-});
+);
+
 </script>
+
 </body>
 </html>
