@@ -1,31 +1,12 @@
-
 /*
- * BACHECA AUTO
- * SERVICE WORKER PRINCIPALE
- * PWA + FIREBASE CLOUD MESSAGING
- *
- * Questo è l'unico Service Worker da utilizzare
- * per la PWA e per le notifiche.
+ * BACHECA AUTO - Service worker principale PWA + Firebase Cloud Messaging
+ * Mantiene la cache del launcher e gestisce notifiche push con azioni personali.
  */
+importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-importScripts(
-  "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"
-);
-
-importScripts(
-  "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"
-);
-
-const CACHE_NAME = "bacheca-auto-launcher-v6";
-
-const FILES = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
-];
-
+const CACHE_NAME = "bacheca-auto-launcher-v7";
+const FILES = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLk",
   authDomain: "bacheca-auto.firebaseapp.com",
@@ -34,206 +15,85 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "633473501201",
   appId: "1:633473501201:web:e2a33737f021f05d02c9b0"
 };
-
-if (!firebase.apps.length) {
-  firebase.initializeApp(FIREBASE_CONFIG);
-}
-
+if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
-/* --------------------------------------------------
-   DESTINAZIONE PRINCIPALE DELLA PWA
--------------------------------------------------- */
-
-function destinazionePWA(data) {
+function testoValido(valore, predefinito) {
+  return typeof valore === "string" && valore.trim() ? valore.trim() : predefinito;
+}
+function urlDestinazione(data) {
   const base = self.registration.scope;
-
-  const richiesta =
-    data && (data.url || data.link)
-      ? data.url || data.link
-      : base;
-
+  const richiesta = data && (data.url || data.link);
+  if (!richiesta) return base;
   try {
     const url = new URL(richiesta, base);
-
-    // La notifica può aprire soltanto pagine
-    // appartenenti al dominio della PWA.
-    if (url.origin !== self.location.origin) {
-      return base;
-    }
-
-    return url.href;
-
-  } catch (errore) {
+    return url.origin === self.location.origin ? url.href : base;
+  } catch (e) {
     return base;
   }
 }
 
-/* --------------------------------------------------
-   INSTALLAZIONE
--------------------------------------------------- */
-
 self.addEventListener("install", event => {
-
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(FILES);
-    })
-  );
-
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES)));
   self.skipWaiting();
-
 });
-
-/* --------------------------------------------------
-   ATTIVAZIONE
--------------------------------------------------- */
-
 self.addEventListener("activate", event => {
-
-  event.waitUntil(
-    caches.keys().then(keys => {
-
-      return Promise.all(
-        keys
-          .filter(key =>
-            key.startsWith("bacheca-auto-launcher-") &&
-            key !== CACHE_NAME
-          )
-          .map(key => caches.delete(key))
-      );
-
-    })
-  );
-
+  event.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(key => key.startsWith("bacheca-auto-launcher-") && key !== CACHE_NAME).map(key => caches.delete(key))
+  )));
   self.clients.claim();
-
 });
-
-/* --------------------------------------------------
-   CACHE
--------------------------------------------------- */
-
 self.addEventListener("fetch", event => {
-
-  const richiesta = event.request;
-  const url = new URL(richiesta.url);
-
-  if (
-    url.origin !== self.location.origin ||
-    richiesta.method !== "GET"
-  ) {
-    return;
+  const url = new URL(event.request.url);
+  if (url.origin === self.location.origin && event.request.method === "GET") {
+    event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
   }
-
-  event.respondWith(
-    caches.match(richiesta).then(risposta => {
-      return risposta || fetch(richiesta);
-    })
-  );
-
 });
 
-/* --------------------------------------------------
-   NOTIFICHE FIREBASE IN BACKGROUND
--------------------------------------------------- */
-
-messaging.onBackgroundMessage(payload => {
-
-  const data = payload && payload.data
-    ? payload.data
-    : {};
-
-  const notifica = payload && payload.notification
-    ? payload.notification
-    : {};
-
-  const titolo =
-    notifica.title ||
-    data.title ||
-    "Bacheca Auto";
-
-  const testo =
-    notifica.body ||
-    data.body ||
-    data.message ||
-    "Hai una nuova notifica.";
-
-  return self.registration.showNotification(titolo, {
-
-    body: testo,
-
+messaging.onBackgroundMessage(function(payload) {
+  const data = payload && payload.data ? payload.data : {};
+  const notifica = payload && payload.notification ? payload.notification : {};
+  const title = testoValido(notifica.title || data.title, "Bacheca Auto");
+  const body = testoValido(notifica.body || data.body || data.message, "Hai una nuova notifica.");
+  const options = {
+    body: body,
     icon: "./icons/icon-192.png",
-
     badge: "./icons/icon-192.png",
-
-    tag: data.tag || "bacheca-auto-notifica",
-
+    data: { ...data, url: urlDestinazione(data) },
+    tag: testoValido(data.tag, "bacheca-auto-notifica"),
     renotify: false,
-
-    data: {
-      url: destinazionePWA(data)
-    }
-
-  });
-
+    silent: data.sound === "none"
+  };
+  if (data.sound === "vibrate") options.vibrate = [200, 100, 200];
+  if (data.actionsEnabled === "true" && data.movementId && data.actionKey) {
+    options.actions = [
+      { action: "CONFERMA", title: "Conferma" },
+      { action: "RINVIA", title: "Rinvia 10 minuti" },
+      { action: "ELIMINA", title: "Elimina" }
+    ];
+  }
+  return self.registration.showNotification(title, options);
 });
 
-/* --------------------------------------------------
-   TOCCO SULLA NOTIFICA
--------------------------------------------------- */
-
-self.addEventListener("notificationclick", event => {
-
+self.addEventListener("notificationclick", function(event) {
   event.notification.close();
-
-  const destinazione = destinazionePWA(
-    event.notification.data || {}
-  );
-
-  event.waitUntil((async () => {
-
-    /*
-     * Cerchiamo prima eventuali finestre della PWA.
-     * Escludiamo esplicitamente la pagina di test.
-     */
-
-    const finestre = await self.clients.matchAll({
-      type: "window",
-      includeUncontrolled: true
-    });
-
+  const data = event.notification.data || {};
+  const target = new URL(urlDestinazione(data));
+  if (event.action && data.movementId && data.actionKey) {
+    target.searchParams.set("baAction", event.action);
+    target.searchParams.set("baMovementId", String(data.movementId));
+    target.searchParams.set("baActionKey", String(data.actionKey));
+  }
+  const destinazione = target.href;
+  event.waitUntil((async function() {
+    const finestre = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const finestra of finestre) {
-
       const urlFinestra = new URL(finestra.url);
-
-      if (
-        urlFinestra.origin === self.location.origin &&
-        !urlFinestra.pathname.endsWith("/test-fcm.html") &&
-        "focus" in finestra
-      ) {
-
-        if (
-          finestra.url !== destinazione &&
-          "navigate" in finestra
-        ) {
-          await finestra.navigate(destinazione);
-        }
-
+      if (urlFinestra.origin === self.location.origin && !urlFinestra.pathname.endsWith("/test-fcm.html") && "focus" in finestra) {
+        if (finestra.url !== destinazione && "navigate" in finestra) await finestra.navigate(destinazione);
         return finestra.focus();
-
       }
-
     }
-
-    /*
-     * Se non esiste una finestra utilizzabile,
-     * chiediamo al browser di aprire la PWA
-     * dalla sua pagina iniziale.
-     */
-
     return self.clients.openWindow(destinazione);
-
   })());
-
 });
