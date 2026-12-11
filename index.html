@@ -8,6 +8,31 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon-192.png">
   <title>Bacheca Auto</title>
+  <script>
+    // Avvio immediato: quando la PWA è installata, apri direttamente Apps Script
+    // prima che il browser mostri la schermata intermedia del launcher.
+    (function () {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        // Le procedure di ritorno e le azioni delle notifiche devono restare invariate.
+        if (!standalone || params.has('returnUrl') || params.has('baAction')) return;
+
+        let deviceId = localStorage.getItem('bachecaDeviceId') || '';
+        if (!deviceId) {
+          deviceId = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
+          localStorage.setItem('bachecaDeviceId', deviceId);
+        }
+
+        const appUrl = new URL('https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec');
+        appUrl.searchParams.set('baDeviceId', deviceId);
+        window.location.replace(appUrl.href);
+      } catch (e) {
+        // Se il reindirizzamento anticipato non è disponibile, resta attivo
+        // il normale avvio di riserva gestito dallo script in fondo alla pagina.
+      }
+    })();
+  </script>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; background: #eef2f7; font-family: Arial, sans-serif; }
@@ -159,13 +184,9 @@
         obtainFcmToken().then(vaiAllaBacheca).catch(e => { feedback.textContent = e.message; });
       }
     } else if (isInstalled) {
-      document.getElementById('normale').hidden = true;
-      feedback.textContent = 'Apertura Bacheca Auto...';
-      if ('Notification' in window && Notification.permission === 'granted') {
-        obtainFcmToken().then(vaiAllaBacheca).catch(() => vaiAllaBacheca(''));
-      } else {
-        vaiAllaBacheca('');
-      }
+      // Ripiego nel caso in cui il reindirizzamento anticipato nell'head non sia riuscito.
+      // Non attendere Firebase: l'interfaccia Apps Script deve aprirsi subito.
+      vaiAllaBacheca('');
     }
 
     if ('serviceWorker' in navigator) {
