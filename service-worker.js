@@ -5,7 +5,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-const CACHE_NAME = "bacheca-auto-launcher-v7";
+const CACHE_NAME = "bacheca-auto-launcher-v8";
 const FILES = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLk",
