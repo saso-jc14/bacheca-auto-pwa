@@ -104,6 +104,7 @@
       const target = new URL(safeReturnUrl());
       if (token) target.searchParams.set('fcmToken', token);
       target.searchParams.set('baDeviceId', getDeviceId());
+      if (params.has('baRegister')) target.searchParams.set('baPushRegistration', '1');
       for (const key of ['baAction', 'baMovementId', 'baActionKey']) {
         const value = params.get(key);
         if (value) target.searchParams.set(key, value);
@@ -126,11 +127,9 @@
       await prepareServiceWorker();
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       const messaging = firebase.messaging();
-      // Una registrazione richiesta esplicitamente dalla Bacheca rinnova il token:
-      // il server sovrascriverà il vecchio token nella riga dello stesso dispositivo.
-      if (forceRefresh && typeof messaging.deleteToken === 'function') {
-        try { await messaging.deleteToken(); } catch (e) { console.warn('Rinnovo token FCM non completato; provo comunque a recuperare il token corrente.', e); }
-      }
+      // getToken restituisce il token valido corrente e gestisce il rinnovo Firebase.
+      // Non cancelliamo preventivamente il token: la cancellazione può interrompere
+      // una registrazione già valida prima che il server abbia ricevuto il nuovo valore.
       const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: swRegistration });
       if (!token) throw new Error('Firebase non ha restituito un token per questo dispositivo.');
       return token;
@@ -160,9 +159,10 @@
       button.disabled = true;
       feedback.textContent = 'Attivazione delle notifiche in corso...';
       try {
-        const token = await obtainFcmToken(params.has('baRegister'));
-        feedback.textContent = 'Dispositivo pronto. Ritorno alla Bacheca Auto...';
-        vaiAllaBacheca(token);
+        const token = await obtainFcmToken(false);
+        feedback.textContent = 'Autorizzazione ottenuta. Ritorno alla Bacheca per completare la registrazione del dispositivo...';
+        button.textContent = 'RITORNO ALLA BACHECA…';
+        location.assign(makeAppUrl(token));
       } catch (e) {
         feedback.textContent = e.message || 'Non è stato possibile attivare le notifiche.';
         button.disabled = false;
