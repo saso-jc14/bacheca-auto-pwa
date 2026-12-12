@@ -55,9 +55,9 @@
       <button id="apri" type="button">Apri Bacheca Auto</button>
     </div>
     <div id="attivazione" hidden>
-      <p>Per associare questo dispositivo al tuo Account Utente e ricevere le notifiche anche quando la Bacheca è chiusa, attiva le notifiche su questo dispositivo.</p>
+      <p>Per associare o aggiornare questo dispositivo al tuo account Bacheca Auto (utente o amministratore) e ricevere le notifiche anche quando la Bacheca è chiusa, attiva le notifiche su questo dispositivo.</p>
       <button id="attiva" type="button">ATTIVA NOTIFICHE E TORNA ALLA BACHECA</button>
-      <button id="senza" class="secondario" type="button">TORNA SENZA ATTIVARE LE NOTIFICHE</button>
+      <button id="senza" class="secondario" type="button">TORNA ALLA BACHECA SENZA ATTIVARE LE NOTIFICHE</button>
     </div>
     <p id="feedback" role="status" aria-live="polite"></p>
   </main>
@@ -118,7 +118,7 @@
       return swRegistration;
     }
 
-    async function obtainFcmToken() {
+    async function obtainFcmToken(forceRefresh) {
       if (!('Notification' in window)) throw new Error('Questo browser non supporta le notifiche.');
       if (!window.isSecureContext) throw new Error('Le notifiche richiedono una connessione HTTPS.');
       const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
@@ -126,6 +126,11 @@
       await prepareServiceWorker();
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       const messaging = firebase.messaging();
+      // Una registrazione richiesta esplicitamente dalla Bacheca rinnova il token:
+      // il server sovrascriverà il vecchio token nella riga dello stesso dispositivo.
+      if (forceRefresh && typeof messaging.deleteToken === 'function') {
+        try { await messaging.deleteToken(); } catch (e) { console.warn('Rinnovo token FCM non completato; provo comunque a recuperare il token corrente.', e); }
+      }
       const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: swRegistration });
       if (!token) throw new Error('Firebase non ha restituito un token per questo dispositivo.');
       return token;
@@ -155,7 +160,7 @@
       button.disabled = true;
       feedback.textContent = 'Attivazione delle notifiche in corso...';
       try {
-        const token = await obtainFcmToken();
+        const token = await obtainFcmToken(params.has('baRegister'));
         feedback.textContent = 'Dispositivo pronto. Ritorno alla Bacheca Auto...';
         vaiAllaBacheca(token);
       } catch (e) {
@@ -166,7 +171,11 @@
 
     document.getElementById('apri').addEventListener('click', apriBacheca);
     document.getElementById('attiva').addEventListener('click', attivaNotifiche);
-    document.getElementById('senza').addEventListener('click', () => vaiAllaBacheca(''));
+    document.getElementById('senza').addEventListener('click', () => {
+      const target = new URL(makeAppUrl(''));
+      target.searchParams.set('baPushSkip', '1');
+      location.replace(target.href);
+    });
 
     if (params.has('baAction') && !requestedReturn) {
       document.getElementById('normale').hidden = true;
@@ -179,10 +188,9 @@
     } else if (requestedReturn) {
       document.getElementById('normale').hidden = true;
       document.getElementById('attivazione').hidden = false;
-      if ('Notification' in window && Notification.permission === 'granted') {
-        feedback.textContent = 'Notifiche già autorizzate. Associazione del dispositivo in corso...';
-        obtainFcmToken().then(vaiAllaBacheca).catch(e => { feedback.textContent = e.message; });
-      }
+      feedback.textContent = ('Notification' in window && Notification.permission === 'granted')
+        ? 'Le notifiche risultano già autorizzate. Premi ATTIVA NOTIFICHE per aggiornare la registrazione di questo dispositivo.'
+        : 'Premi ATTIVA NOTIFICHE per autorizzare e registrare questo dispositivo. Puoi tornare alla Bacheca anche senza attivarle.';
     } else if (isInstalled) {
       // Ripiego nel caso in cui il reindirizzamento anticipato nell'head non sia riuscito.
       // Non attendere Firebase: l'interfaccia Apps Script deve aprirsi subito.
