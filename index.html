@@ -176,8 +176,28 @@
       return token;
     }
 
+    function eseguiRitornoAllaBacheca(url) {
+      // Primo tentativo: sostituisce la pagina PWA con la Web App Apps Script.
+      // Alcuni browser Android installati possono non completare il replace
+      // dopo il flusso asincrono Firebase: in tal caso viene eseguito un secondo
+      // tentativo esplicito tramite assegnazione dell'URL.
+      const paginaPartenza = location.href;
+      try {
+        window.location.replace(url);
+      } catch (e) {
+        try { window.location.href = url; } catch (e2) {}
+      }
+      window.setTimeout(() => {
+        if (document.visibilityState === 'visible' && location.href === paginaPartenza) {
+          try { window.location.href = url; } catch (e) {}
+        }
+      }, 1800);
+    }
+
     function vaiAllaBacheca(token) {
-      location.replace(makeAppUrl(token || ''));
+      const destinazione = makeAppUrl(token || '');
+      mostraFeedback('Ritorno alla Bacheca Auto…', 'ok');
+      eseguiRitornoAllaBacheca(destinazione);
     }
 
     async function apriBacheca() {
@@ -205,7 +225,7 @@
         const token = await obtainFcmToken();
         mostraFeedback('3/3 – Token ottenuto. Ritorno alla Bacheca per completare la registrazione…', 'ok');
         button.textContent = 'RITORNO ALLA BACHECA…';
-        location.replace(makeAppUrl(token));
+        vaiAllaBacheca(token);
       } catch (e) {
         attivazioneInCorso = false;
         mostraFeedback('ATTIVAZIONE NON COMPLETATA\n' + (e && e.message ? e.message : 'Errore imprevisto durante l’attivazione.'), 'errore');
@@ -218,7 +238,7 @@
     function tornaAllaBachecaSenzaNotifiche() {
       const target = new URL(makeAppUrl(''));
       target.searchParams.set('baPushSkip', '1');
-      location.replace(target.href);
+      eseguiRitornoAllaBacheca(target.href);
     }
     document.getElementById('tornaIndietro').addEventListener('click', tornaAllaBachecaSenzaNotifiche);
     document.getElementById('senza').addEventListener('click', tornaAllaBachecaSenzaNotifiche);
