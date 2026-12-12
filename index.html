@@ -48,6 +48,7 @@
     #feedback { min-height: 44px; margin-top: 16px; padding: 10px 12px; border-radius: 9px; background: #f3f6fa; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 14px; }
     #feedback.errore { background: #fff0f0; color: #9b1c1c; }
     #feedback.ok { background: #edf8f0; color: #176534; }
+    #linkRitorno { display:block; margin-top:14px; padding:14px 12px; border-radius:10px; background:#183153; color:#fff; font-weight:700; text-decoration:none; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -67,6 +68,7 @@
       <button id="senza" class="secondario" type="button">TORNA ALLA BACHECA SENZA ATTIVARE LE NOTIFICHE</button>
     </div>
     <p id="feedback" role="status" aria-live="polite"></p>
+    <a id="linkRitorno" href="#" hidden>APRI LA BACHECA AUTO</a>
   </main>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -177,21 +179,51 @@
     }
 
     function eseguiRitornoAllaBacheca(url) {
-      // Primo tentativo: sostituisce la pagina PWA con la Web App Apps Script.
-      // Alcuni browser Android installati possono non completare il replace
-      // dopo il flusso asincrono Firebase: in tal caso viene eseguito un secondo
-      // tentativo esplicito tramite assegnazione dell'URL.
-      const paginaPartenza = location.href;
+      let destinazione;
       try {
-        window.location.replace(url);
-      } catch (e) {
-        try { window.location.href = url; } catch (e2) {}
-      }
-      window.setTimeout(() => {
-        if (document.visibilityState === 'visible' && location.href === paginaPartenza) {
-          try { window.location.href = url; } catch (e) {}
+        destinazione = new URL(url);
+        if (destinazione.origin !== 'https://script.google.com' ||
+            !destinazione.pathname.startsWith('/macros/s/')) {
+          throw new Error('Indirizzo di ritorno non valido.');
         }
-      }, 1800);
+      } catch (e) {
+        mostraFeedback('Impossibile tornare alla Bacheca: indirizzo di destinazione non valido.', 'errore');
+        return;
+      }
+
+      const href = destinazione.href;
+      mostraFeedback('Apertura della Bacheca Auto…', 'ok');
+
+      // Usa prima un vero collegamento HTML verso la Web App. Su alcuni
+      // browser Android installati la navigazione tramite location.replace()
+      // dopo una procedura asincrona può restare nella PWA.
+      const link = document.getElementById('linkRitorno');
+      link.href = href;
+      link.hidden = true;
+      link.target = '_self';
+      link.rel = 'noopener';
+
+      let avviato = false;
+      try {
+        link.click();
+        avviato = true;
+      } catch (e) {}
+
+      // Secondo metodo indipendente: navigazione diretta della finestra.
+      window.setTimeout(() => {
+        if (location.origin === 'https://saso-jc14.github.io') {
+          try { window.location.assign(href); } catch (e) {}
+        }
+      }, avviato ? 700 : 0);
+
+      // Se il browser blocca anche la navigazione diretta, lascia un link
+      // esplicito e visibile, con la destinazione già verificata.
+      window.setTimeout(() => {
+        if (location.origin === 'https://saso-jc14.github.io') {
+          link.hidden = false;
+          mostraFeedback('Il browser non ha completato il ritorno automatico. Premi il pulsante qui sotto per aprire la Bacheca.', 'errore');
+        }
+      }, 2200);
     }
 
     function vaiAllaBacheca(token) {
