@@ -8,7 +8,7 @@ importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-com
 const CACHE_NAME = "bacheca-auto-launcher-v9";
 const FILES = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLk",
+  apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI",
   authDomain: "bacheca-auto.firebaseapp.com",
   projectId: "bacheca-auto",
   storageBucket: "bacheca-auto.firebasestorage.app",
