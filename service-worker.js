@@ -5,7 +5,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-const CACHE_NAME = "bacheca-auto-launcher-v8";
+const CACHE_NAME = "bacheca-auto-launcher-v10";
 const FILES = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLk",
@@ -66,11 +66,17 @@ messaging.onBackgroundMessage(function(payload) {
   };
   if (data.sound === "vibrate") options.vibrate = [200, 100, 200];
   if (data.actionsEnabled === "true" && data.movementId && data.actionKey) {
-    options.actions = [
-      { action: "CONFERMA", title: "Conferma" },
-      { action: "RINVIA", title: "Rinvia 10 minuti" },
-      { action: "ELIMINA", title: "Elimina" }
-    ];
+    if (data.notificationType === "missedBooking") {
+      options.actions = [
+        { action: "CONFERMA", title: "CONFERMA PARTENZA" },
+        { action: "ELIMINA", title: "ELIMINA" }
+      ];
+    } else {
+      options.actions = [
+        { action: "CONFERMA", title: "Conferma" },
+        { action: "RINVIA", title: "Rinvia 10 minuti" }
+      ];
+    }
   }
   return self.registration.showNotification(title, options);
 });
@@ -79,8 +85,8 @@ self.addEventListener("notificationclick", function(event) {
   event.notification.close();
   const data = event.notification.data || {};
   const target = new URL(urlDestinazione(data));
-  if (event.action && data.movementId && data.actionKey) {
-    target.searchParams.set("baAction", event.action);
+  if (data.movementId && data.actionKey) {
+    target.searchParams.set("baAction", event.action || "APRI");
     target.searchParams.set("baMovementId", String(data.movementId));
     target.searchParams.set("baActionKey", String(data.actionKey));
   }
