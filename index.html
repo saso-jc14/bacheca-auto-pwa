@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#183153">
-  <meta name="description" content="Bacheca Auto">
+  <meta name="description" content="Bacheca Auto PROVA">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon-192.png">
-  <title>Bacheca Auto</title>
+  <title>Bacheca Auto PROVA</title>
   <script>
     // Avvio immediato: quando la PWA è installata, apri direttamente Apps Script
     // prima che il browser mostri la schermata intermedia del launcher.
@@ -18,13 +18,13 @@
         // Le procedure di ritorno e le azioni delle notifiche devono restare invariate.
         if (!standalone || params.has('returnUrl') || params.has('baAction')) return;
 
-        let deviceId = localStorage.getItem('bachecaDeviceId') || '';
+        let deviceId = localStorage.getItem('bachecaAutoProvaDeviceId') || '';
         if (!deviceId) {
           deviceId = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
           localStorage.setItem('bachecaDeviceId', deviceId);
         }
 
-        const appUrl = new URL('https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec');
+        const appUrl = new URL('https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H-CLa8wmEhHu8OA6Q/exec');
         appUrl.searchParams.set('baDeviceId', deviceId);
         window.location.replace(appUrl.href);
       } catch (e) {
@@ -57,10 +57,10 @@
     <button id="tornaIndietro" class="torna" type="button" aria-label="Torna alla Bacheca">← TORNA ALLA BACHECA</button>
   </div>
   <main class="contenitore">
-    <h1>Bacheca Auto</h1>
+    <h1>Bacheca Auto PROVA</h1>
     <p id="descrizione">Gestione dei movimenti e delle uscite dei veicoli.</p>
     <div id="normale">
-      <button id="apri" type="button">Apri Bacheca Auto</button>
+      <button id="apri" type="button">Apri Bacheca Auto PROVA</button>
     </div>
     <div id="attivazione" hidden>
       <p>Per associare o aggiornare questo dispositivo al tuo account Bacheca Auto (utente o amministratore) e ricevere le notifiche anche quando la Bacheca è chiusa, attiva le notifiche su questo dispositivo.</p>
@@ -68,15 +68,15 @@
       <button id="senza" class="secondario" type="button">TORNA ALLA BACHECA SENZA ATTIVARE LE NOTIFICHE</button>
     </div>
     <p id="feedback" role="status" aria-live="polite"></p>
-    <a id="linkRitorno" href="#" hidden>APRI LA BACHECA AUTO</a>
+    <a id="linkRitorno" href="#" hidden>APRI BACHECA AUTO PROVA</a>
   </main>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script>
     'use strict';
-    const APP_URL = 'https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec';
-    const PWA_URL = 'https://saso-jc14.github.io/bacheca-auto-pwa/';
+    const APP_URL = 'https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H-CLa8wmEhHu8OA6Q/exec';
+    const PWA_URL = 'https://saso-jc14.github.io/bacheca-auto-prova-pwa/';
     const FIREBASE_CONFIG = {
       apiKey: 'AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI',
       authDomain: 'bacheca-auto.firebaseapp.com',
@@ -108,9 +108,9 @@
 
     function getDeviceId() {
       let id = '';
-      try { id = localStorage.getItem('bachecaDeviceId') || ''; } catch (e) {}
+      try { id = localStorage.getItem('bachecaAutoProvaDeviceId') || ''; } catch (e) {}
       if (!id) id = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
-      try { localStorage.setItem('bachecaDeviceId', id); } catch (e) {}
+      try { localStorage.setItem('bachecaAutoProvaDeviceId', id); } catch (e) {}
       return id;
     }
 
@@ -118,7 +118,8 @@
       if (!requestedReturn) return APP_URL;
       try {
         const u = new URL(requestedReturn);
-        if (u.origin === 'https://script.google.com' && u.pathname.startsWith('/macros/s/')) return u.href;
+        const allowed = new URL(APP_URL);
+        if (u.origin === allowed.origin && u.pathname === allowed.pathname) return u.href;
       } catch (e) {}
       return APP_URL;
     }
