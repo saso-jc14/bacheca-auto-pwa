@@ -1,8 +1,7 @@
 {
-  "id": "./",
-  "name": "Bacheca Auto",
-  "short_name": "Bacheca Auto",
-  "description": "Collegamento alla Bacheca Auto",
+  "name": "Bacheca Auto PROVA",
+  "short_name": "BA PROVA",
+  "description": "Gestione dei movimenti e delle uscite dei veicoli - ambiente di prova.",
   "lang": "it-IT",
   "start_url": "./",
   "scope": "./",
