@@ -9,7 +9,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-const CACHE_NAME = "bacheca-auto-prova-pwa-v1";
+const CACHE_NAME = "bacheca-auto-prova-pwa-v2";
 const FILES = [
   "./",
   "./index.html",
@@ -19,7 +19,7 @@ const FILES = [
 ];
 
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLk",
+  apiKey: "AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI",
   authDomain: "bacheca-auto.firebaseapp.com",
   projectId: "bacheca-auto",
   storageBucket: "bacheca-auto.firebasestorage.app",
@@ -124,6 +124,7 @@ self.addEventListener("notificationclick", function(event) {
     target.searchParams.set("baAction", event.action || "APRI");
     target.searchParams.set("baMovementId", String(data.movementId));
     target.searchParams.set("baActionKey", String(data.actionKey));
+    if (data.notificationType) target.searchParams.set("baNotificationType", String(data.notificationType));
   }
 
   const destination = target.href;
