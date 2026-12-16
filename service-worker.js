@@ -9,7 +9,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-const CACHE_NAME = "bacheca-auto-prova-pwa-v2";
+const CACHE_NAME = "bacheca-auto-prova-pwa-v3";
 const FILES = [
   "./",
   "./index.html",
@@ -97,18 +97,12 @@ messaging.onBackgroundMessage(function(payload) {
 
   if (data.sound === "vibrate") options.vibrate = [200, 100, 200];
 
-  if (data.actionsEnabled === "true" && data.movementId && data.actionKey) {
-    if (data.notificationType === "missedBooking") {
-      options.actions = [
-        { action: "CONFERMA", title: "CONFERMA PARTENZA" },
-        { action: "ELIMINA", title: "ELIMINA" }
-      ];
-    } else {
-      options.actions = [
-        { action: "CONFERMA", title: "Conferma" },
-        { action: "RINVIA", title: "Rinvia 10 minuti" }
-      ];
-    }
+  if (data.actionsEnabled === "true" && data.movementId && data.actionKey &&
+      (data.notificationType === "departure" || data.notificationType === "return")) {
+    options.actions = [
+      { action: "CONFERMA", title: "Conferma" },
+      { action: "RINVIA", title: "Rinvia 10 minuti" }
+    ];
   }
 
   return self.registration.showNotification(title, options);
