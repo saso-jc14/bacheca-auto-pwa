@@ -18,13 +18,12 @@
         // Le procedure di ritorno e le azioni delle notifiche devono restare invariate.
         if (!standalone || params.has('returnUrl') || params.has('baAction')) return;
 
-        let deviceId = localStorage.getItem('bachecaAutoProvaDeviceId') || '';
-        if (!deviceId) {
-          deviceId = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
-          localStorage.setItem('bachecaAutoProvaDeviceId', deviceId);
-        }
+        let deviceId = localStorage.getItem('bachecaAutoProvaDeviceId') || localStorage.getItem('bachecaDeviceId') || '';
+        if (!deviceId) deviceId = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
+        localStorage.setItem('bachecaAutoProvaDeviceId', deviceId);
+        localStorage.setItem('bachecaDeviceId', deviceId);
 
-        const appUrl = new URL('https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H4-CLa8wmEhHu8OA6Q/exec');
+        const appUrl = new URL('https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H-CLa8wmEhHu8OA6Q/exec');
         appUrl.searchParams.set('baDeviceId', deviceId);
         window.location.replace(appUrl.href);
       } catch (e) {
@@ -75,8 +74,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script>
     'use strict';
-    const APP_URL = 'https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H4-CLa8wmEhHu8OA6Q/exec';
-    const PWA_URL = 'https://saso-jc14.github.io/bacheca-auto-prova-pwa/';
+    const APP_URL = 'https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H-CLa8wmEhHu8OA6Q/exec';
+    const PWA_URL = 'https://saso-jc14.github.io/bacheca-auto-pwa/';
     const FIREBASE_CONFIG = {
       apiKey: 'AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI',
       authDomain: 'bacheca-auto.firebaseapp.com',
@@ -107,10 +106,13 @@
     }
 
     function getDeviceId() {
-      let id = '';
-      try { id = localStorage.getItem('bachecaAutoProvaDeviceId') || ''; } catch (e) {}
+      let id = String(params.get('baDeviceId') || '').trim();
+      try { id = id || localStorage.getItem('bachecaAutoProvaDeviceId') || localStorage.getItem('bachecaDeviceId') || ''; } catch (e) {}
       if (!id) id = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
-      try { localStorage.setItem('bachecaAutoProvaDeviceId', id); } catch (e) {}
+      try {
+        localStorage.setItem('bachecaAutoProvaDeviceId', id);
+        localStorage.setItem('bachecaDeviceId', id);
+      } catch (e) {}
       return id;
     }
 
@@ -129,7 +131,7 @@
       if (token) target.searchParams.set('fcmToken', token);
       target.searchParams.set('baDeviceId', getDeviceId());
       if (params.has('baRegister')) target.searchParams.set('baPushRegistration', '1');
-      for (const key of ['baAction', 'baMovementId', 'baActionKey', 'baNotificationType']) {
+      for (const key of ['baAction', 'baMovementId', 'baActionKey']) {
         const value = params.get(key);
         if (value) target.searchParams.set(key, value);
       }
