@@ -1,7 +1,7 @@
 /*
  * BACHECA AUTO PROVA - Service Worker PWA + Firebase Cloud Messaging
- * Repository: saso-jc14/bacheca-auto-prova-pwa
- * Scope: /bacheca-auto-prova-pwa/
+ * Repository: saso-jc14/bacheca-auto-pwa
+ * Scope: /bacheca-auto-pwa/
  *
  * Questo worker è separato da quello della PWA originale:
  * usa una cache autonoma e gestisce notifiche/azioni per Bacheca Auto PROVA.
@@ -9,7 +9,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-const CACHE_NAME = "bacheca-auto-prova-pwa-v3";
+const CACHE_NAME = "bacheca-auto-pwa-v4";
 const FILES = [
   "./",
   "./index.html",
@@ -59,7 +59,11 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys => Promise.all(
       keys
-        .filter(key => key.startsWith("bacheca-auto-prova-pwa-") && key !== CACHE_NAME)
+        .filter(key => key !== CACHE_NAME && (
+          key === "bacheca-auto-launcher-v2" ||
+          key.startsWith("bacheca-auto-pwa-") ||
+          key.startsWith("bacheca-auto-prova-pwa-")
+        ))
         .map(key => caches.delete(key))
     ))
   );
