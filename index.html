@@ -18,10 +18,9 @@
         // Le procedure di ritorno e le azioni delle notifiche devono restare invariate.
         if (!standalone || params.has('returnUrl') || params.has('baAction')) return;
 
-        let deviceId = localStorage.getItem('bachecaAutoProvaDeviceId') || localStorage.getItem('bachecaDeviceId') || '';
+        let deviceId = localStorage.getItem('bachecaAutoProvaDeviceId') || '';
         if (!deviceId) deviceId = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
         localStorage.setItem('bachecaAutoProvaDeviceId', deviceId);
-        localStorage.setItem('bachecaDeviceId', deviceId);
 
         const appUrl = new URL('https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H-CLa8wmEhHu8OA6Q/exec');
         appUrl.searchParams.set('baDeviceId', deviceId);
@@ -77,14 +76,14 @@
     const APP_URL = 'https://script.google.com/macros/s/AKfycbw29CIhNDYrQmC-nMC4UcjjDOyLk016WtmP_NaZ1328ye9qiA9h4H-CLa8wmEhHu8OA6Q/exec';
     const PWA_URL = 'https://saso-jc14.github.io/bacheca-auto-pwa/';
     const FIREBASE_CONFIG = {
-      apiKey: 'AIzaSyCdWaxcQTOvZo70dbra2AHR08V1oD-jLkI',
-      authDomain: 'bacheca-auto.firebaseapp.com',
-      projectId: 'bacheca-auto',
-      storageBucket: 'bacheca-auto.firebasestorage.app',
-      messagingSenderId: '633473501201',
-      appId: '1:633473501201:web:e2a33737f021f05d02c9b0'
+      apiKey: 'AIzaSyAnqu4zI6tUaqB7WxMPgNJ--SXKmOJfWYA',
+      authDomain: 'bacheca-auto-prova.firebaseapp.com',
+      projectId: 'bacheca-auto-prova',
+      storageBucket: 'bacheca-auto-prova.firebasestorage.app',
+      messagingSenderId: '418057047264',
+      appId: '1:418057047264:web:1c1e9ff856571c2f1d9485'
     };
-    const VAPID_KEY = 'BPjNuheWynN0nt_R_eagdD9K1azmMLs3MSoRY04_0JOzWLLUDNDFmI8U2IDPE_hcOJWI_ZTChjDORbtx1rMw1zw';
+    const VAPID_KEY = 'BFFItgnJJBksnP21SlMVMWLy0kP_Oi3wTh_UinrphTHjAaNjO3zhAjwv1yQEHc-xyQYXc9YstwMdNVbf0uD19Vc';
     const params = new URLSearchParams(location.search);
     const requestedReturn = params.get('returnUrl') || '';
     const isInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -107,11 +106,10 @@
 
     function getDeviceId() {
       let id = String(params.get('baDeviceId') || '').trim();
-      try { id = id || localStorage.getItem('bachecaAutoProvaDeviceId') || localStorage.getItem('bachecaDeviceId') || ''; } catch (e) {}
+      try { id = id || localStorage.getItem('bachecaAutoProvaDeviceId') || ''; } catch (e) {}
       if (!id) id = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
       try {
         localStorage.setItem('bachecaAutoProvaDeviceId', id);
-        localStorage.setItem('bachecaDeviceId', id);
       } catch (e) {}
       return id;
     }
