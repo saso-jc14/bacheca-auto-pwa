@@ -1,7 +1,7 @@
 {
-  "name": "Bacheca Auto PROVA",
-  "short_name": "BA PROVA",
-  "description": "Gestione dei movimenti e delle uscite dei veicoli - ambiente di prova.",
+  "name": "Bacheca Auto",
+  "short_name": "Bacheca Auto",
+  "description": "Gestione dei movimenti e delle uscite dei veicoli.",
   "lang": "it-IT",
   "start_url": "./",
   "scope": "./",
