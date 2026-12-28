@@ -8,6 +8,46 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon-192.png">
   <title>Bacheca Auto</title>
+  <script>
+    // Avvio diretto: l'icona della PWA installata apre Apps Script,
+    // senza mostrare prima la pagina intermedia con il pulsante.
+    (function () {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const standalone =
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.navigator.standalone === true;
+
+        // Non interferire con registrazione notifiche, ritorni e azioni push.
+        const flussoSpeciale =
+          params.has('baAction') ||
+          params.has('baRegister') ||
+          params.has('baPushContext') ||
+          params.has('baPushDeposit') ||
+          params.has('baPushSkip') ||
+          params.has('returnUrl');
+
+        if (!standalone || flussoSpeciale) return;
+
+        let deviceId = String(params.get('baDeviceId') || '').trim();
+        try {
+          deviceId = deviceId || localStorage.getItem('bachecaAutoDeviceId') || '';
+        } catch (e) {}
+
+        if (!deviceId) {
+          deviceId = 'ba_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
+        }
+        try { localStorage.setItem('bachecaAutoDeviceId', deviceId); } catch (e) {}
+
+        const appUrl = new URL('https://script.google.com/macros/s/AKfycbxVCS8f3BF7G9-lDAgPdU80tifAFBVRarTbyTAyUf1s5V08HReKjl6CfKtNtk_zRsIK/exec');
+        appUrl.searchParams.set('baDeviceId', deviceId);
+        window.location.replace(appUrl.href);
+      } catch (e) {
+        // In caso di errore resta disponibile il normale pulsante di apertura.
+        console.error('Avvio diretto della Bacheca non riuscito:', e);
+      }
+    })();
+  </script>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; background: #eef2f7; font-family: Arial, sans-serif; }
