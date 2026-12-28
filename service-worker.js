@@ -10,7 +10,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-const CACHE_NAME = "bacheca-auto-pwa-v5";
+const CACHE_NAME = "bacheca-auto-pwa-v6";
 
 const FILES = [
   "./",
