@@ -70,8 +70,8 @@
     <p id="descrizione">Gestione dei movimenti e delle uscite dei veicoli.</p>
     <div id="normale"><button id="apri" type="button">Apri Bacheca Auto</button></div>
     <div id="attivazione" hidden>
-      <p>La richiesta di attivazione è stata ricevuta dalla Bacheca. Consenti le notifiche: la PWA recupererà il Token FCM e lo consegnerà al deposito temporaneo di Apps Script. Poi inserirai il codice personale nella pagina di conferma.</p>
-      <button id="attiva" type="button">CONTINUA E AUTORIZZA</button>
+      <p>Attivazione automatica in corso. Se il browser mostra la richiesta nativa di autorizzazione, scegli Consenti.</p>
+      <button id="richiediPermessoNativo" type="button" hidden>Mostra la richiesta nativa del browser</button>
     </div>
     <p id="feedback" role="status" aria-live="polite"></p>
     <a id="linkRitorno" href="#" hidden>APRI BACHECA AUTO</a>
@@ -354,45 +354,38 @@
     }
 
     async function attivaNotifiche() {
-      const button = document.getElementById('attiva');
-
       if (attivazioneInCorso) return;
-
       if (!contextId) {
         mostraFeedback('Richiesta di attivazione non valida. Torna alla Bacheca e riprova.', 'errore');
-        button.disabled = true;
         return;
       }
-
       attivazioneInCorso = true;
-      button.disabled = true;
-
-      mostraFeedback('Avvio dell’attivazione. Lascia aperta questa schermata…');
-
+      mostraFeedback('Attivazione automatica: verifica del permesso notifiche e recupero del Token FCM…');
       try {
         const token = await obtainFcmToken();
-
-        mostraFeedback('3/3 – Token ottenuto. Invio al deposito temporaneo…', 'ok');
-
-        button.textContent = 'INVIO TOKEN…';
-
+        mostraFeedback('Token ottenuto. Invio automatico al deposito temporaneo…', 'ok');
         inviaTokenAlDeposito(token);
-
       } catch (e) {
         attivazioneInCorso = false;
-
-        mostraFeedback(
-          'ATTIVAZIONE NON COMPLETATA\n' +
-          (e && e.message ? e.message : 'Errore imprevisto durante l’attivazione.'),
-          'errore'
-        );
-
-        button.disabled = false;
+        if ('Notification' in window && Notification.permission === 'default') {
+          document.getElementById('richiediPermessoNativo').hidden = false;
+          mostraFeedback('Il browser non ha ancora mostrato la richiesta nativa. Usa il pulsante sottostante soltanto per aprire la richiesta di autorizzazione del browser.', 'errore');
+        } else {
+          mostraFeedback(
+            'ATTIVAZIONE NON COMPLETATA\n' +
+            (e && e.message ? e.message : 'Errore imprevisto durante l’attivazione.') +
+            '\nSe le notifiche sono bloccate, abilita il permesso per il sito dalle impostazioni del browser e ripeti l’associazione.',
+            'errore'
+          );
+        }
       }
     }
 
     document.getElementById('apri').addEventListener('click', apriBacheca);
-    document.getElementById('attiva').addEventListener('click', attivaNotifiche);
+    document.getElementById('richiediPermessoNativo').addEventListener('click', function(){
+      this.hidden=true;
+      attivaNotifiche();
+    });
 
     if (params.has('baAction') && !params.has('baRegister')) {
       document.getElementById('normale').hidden = true;
@@ -404,22 +397,9 @@
       document.getElementById('attivazione').hidden = false;
 
       if (!contextId) {
-        document.getElementById('attiva').disabled = true;
         mostraFeedback('Riferimento temporaneo di attivazione assente. Torna alla Bacheca e ripeti la procedura.', 'errore');
-
       } else {
-        const permessoGiaConcesso =
-          ('Notification' in window && Notification.permission === 'granted');
-
-        mostraFeedback(
-          permessoGiaConcesso
-            ? 'Autorizzazione notifiche già concessa. Recupero automatico del Token FCM…'
-            : 'Per autorizzare le notifiche, premi CONTINUA E AUTORIZZA e consenti la richiesta del browser. Il Token sarà poi depositato automaticamente.'
-        );
-
-        if (permessoGiaConcesso) {
-          window.setTimeout(() => attivaNotifiche(), 0);
-        }
+        window.setTimeout(() => attivaNotifiche(), 0);
       }
     }
 
